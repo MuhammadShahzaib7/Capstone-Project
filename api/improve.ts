@@ -14,7 +14,7 @@ export default async function handler(req: any, res: any) {
 
   try {
     const ai = new GoogleGenAI({ apiKey })
-    const { code, analysis } = req.body
+    const { code, analysis, customRules } = req.body
 
     const changeSchema = {
       type: Type.OBJECT,
@@ -49,7 +49,8 @@ RULES:
 3. Improve accessibility, semantic structure, responsiveness, UX, and code quality based on the provided analysis.
 4. Do NOT introduce unrelated features or external libraries.
 5. Return the full, complete improved code without any markdown wrapping (the JSON schema handles it).
-6. Provide a detailed changelog of what you improved and why.`
+6. Provide a detailed changelog of what you improved and why.
+${customRules && customRules.length > 0 ? `\nCUSTOM COMPANY GUIDELINES:\n${customRules.map((r: string) => "- " + r).join('\n')}\n(You MUST follow these custom rules in your improved code).` : ''}`
 
     const prompt = `
 ORIGINAL CODE:

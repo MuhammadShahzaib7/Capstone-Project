@@ -125,3 +125,46 @@
     border-color: hsl(var(--primary) / 0.8) !important;
   }
 }
+
+@media print {
+  :root, .dark {
+    --background: 0 0% 100% !important;
+    --foreground: 0 0% 0% !important;
+    --card: 0 0% 100% !important;
+    --card-foreground: 0 0% 0% !important;
+    --popover: 0 0% 100% !important;
+    --popover-foreground: 0 0% 0% !important;
+    --primary: 220 100% 40% !important;
+    --primary-foreground: 0 0% 100% !important;
+    --muted: 0 0% 95% !important;
+    --muted-foreground: 0 0% 30% !important;
+    --border: 0 0% 85% !important;
+  }
+  
+  * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  body {
+    background: white !important;
+    background-image: none !important;
+  }
+  
+  .bg-card {
+    background: white !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: hsl(var(--border)) !important;
+    box-shadow: none !important;
+  }
+
+  .text-muted-foreground {
+    color: hsl(0, 0%, 30%) !important;
+  }
+  
+  .text-foreground {
+    color: black !important;
+  }
+}

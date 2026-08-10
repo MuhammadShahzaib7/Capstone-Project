@@ -77,6 +77,7 @@ export interface SavedAnalysis {
 }
 
 const STORAGE_KEY = "ui-evolution-analyses"
+const RULES_STORAGE_KEY = "ui-evolution-rules"
 
 export const storage = {
   getAnalyses: (): SavedAnalysis[] => {
@@ -122,6 +123,24 @@ export const storage = {
       localStorage.removeItem(STORAGE_KEY)
     } catch (error) {
       console.error("Failed to clear local storage:", error)
+    }
+  },
+
+  getCustomRules: (): string[] => {
+    try {
+      const data = localStorage.getItem(RULES_STORAGE_KEY)
+      return data ? JSON.parse(data) : []
+    } catch (error) {
+      console.error("Failed to parse custom rules:", error)
+      return []
+    }
+  },
+
+  saveCustomRules: (rules: string[]) => {
+    try {
+      localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(rules))
+    } catch (error) {
+      console.error("Failed to save custom rules:", error)
     }
   }
 }

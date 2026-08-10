@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScoreRing } from "@/components/ui/score-ring"
 import { ArrowLeft, Wand2, CheckCircle2, Play, Code2, Copy, AlertTriangle, ArrowRight, Printer } from "lucide-react"
 import { toast } from "sonner"
+import { VisualDiffViewer } from "@/components/ui/visual-diff-viewer"
+import { CategoryComparisonTable } from "@/components/ui/category-comparison-table"
 
 export default function ImprovementLab() {
   const { id } = useParams<{ id: string }>()
@@ -102,6 +104,7 @@ export default function ImprovementLab() {
       const improved = await improveCode({
         code,
         analysis: beforeAnalysis,
+        customRules: storage.getCustomRules(),
         demoMode: isDemo
       })
       setImprovementData(improved)
@@ -125,7 +128,7 @@ export default function ImprovementLab() {
       const finalImprovement: CodeImprovement = {
         originalCode: code,
         improvedCode: improved.improvedCode,
-        changes: improved.changes,
+        changes: improved.changes as any,
         preservedFunctionality: improved.preservedFunctionality,
         remainingConcerns: improved.remainingConcerns,
         improvedAnalysis: afterRes as any
@@ -160,55 +163,6 @@ export default function ImprovementLab() {
       <p className="text-muted-foreground">{loadingText}</p>
     </div>
   )
-
-  const renderCategoryComparison = () => {
-    if (!beforeAnalysis || !afterAnalysis) return null
-    
-    const categories = [
-      { key: "accessibility", label: "Accessibility" },
-      { key: "codeQuality", label: "Code Quality" }, // Map visually
-      { key: "responsiveDesign", label: "Responsive Design" },
-      { key: "visualHierarchy", label: "Visual Hierarchy" },
-      { key: "interactionDesign", label: "UX / Interaction" },
-      { key: "contentClarity", label: "Content Clarity" }
-    ]
-    
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b">
-              <th className="py-3 px-4 font-semibold text-muted-foreground">Category</th>
-              <th className="py-3 px-4 font-semibold text-muted-foreground text-center">Before</th>
-              <th className="py-3 px-4 font-semibold text-muted-foreground text-center">After</th>
-              <th className="py-3 px-4 font-semibold text-muted-foreground text-right">Change</th>
-            </tr>
-          </thead>
-          <tbody>
-            {categories.map(({ key, label }) => {
-              // Safety fallback since schema mapping might differ slightly
-              const bScore = (beforeAnalysis.categoryScores as any)[key] || beforeAnalysis.overallScore
-              const aScore = (afterAnalysis.categoryScores as any)[key] || afterAnalysis.overallScore
-              const diff = aScore - bScore
-              
-              return (
-                <tr key={key} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 font-medium">{label}</td>
-                  <td className="py-3 px-4 text-center">{bScore}</td>
-                  <td className="py-3 px-4 text-center font-bold text-primary">{aScore}</td>
-                  <td className="py-3 px-4 text-right">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-bold ${diff > 0 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : diff < 0 ? 'bg-red-100 text-red-700' : 'bg-muted text-muted-foreground'}`}>
-                      {diff > 0 ? '+' : ''}{diff}
-                    </span>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    )
-  }
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto space-y-8">
@@ -359,7 +313,7 @@ export default function ImprovementLab() {
               <CardTitle>Category Comparison</CardTitle>
             </CardHeader>
             <CardContent>
-              {renderCategoryComparison()}
+              <CategoryComparisonTable beforeAnalysis={beforeAnalysis} afterAnalysis={afterAnalysis} />
             </CardContent>
           </Card>
 
@@ -385,45 +339,7 @@ export default function ImprovementLab() {
             </CardContent>
           </Card>
 
-          <div className="grid lg:grid-cols-2 gap-6 print:block print:space-y-8">
-            <Card className="flex flex-col h-[600px] print:h-auto">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-muted-foreground">Original Code</CardTitle>
-                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(code)} className="print:hidden">
-                  <Copy className="w-4 h-4 mr-2" /> Copy
-                </Button>
-              </CardHeader>
-              <CardContent className="flex-1 p-0 overflow-hidden relative border-t print:overflow-visible print:block">
-                <textarea 
-                  readOnly
-                  value={code}
-                  className="absolute inset-0 w-full h-full p-4 bg-muted/10 font-mono text-xs resize-none outline-none text-muted-foreground print:hidden"
-                />
-                <pre className="hidden print:block p-4 font-mono text-xs whitespace-pre-wrap break-words text-muted-foreground">
-                  {code}
-                </pre>
-              </CardContent>
-            </Card>
-
-            <Card className="flex flex-col h-[600px] border-primary/30 shadow-md print:h-auto print:mt-8">
-              <CardHeader className="flex flex-row items-center justify-between pb-2 bg-primary/5">
-                <CardTitle className="text-primary flex items-center gap-2"><Wand2 className="w-4 h-4"/> Improved Code</CardTitle>
-                <Button variant="outline" size="sm" onClick={() => copyToClipboard(improvementData.improvedCode)} className="bg-background print:hidden">
-                  <Copy className="w-4 h-4 mr-2" /> Copy
-                </Button>
-              </CardHeader>
-              <CardContent className="flex-1 p-0 overflow-hidden relative border-t print:overflow-visible print:block">
-                <textarea 
-                  readOnly
-                  value={improvementData.improvedCode}
-                  className="absolute inset-0 w-full h-full p-4 bg-blue-500/5 font-mono text-xs resize-none outline-none print:hidden"
-                />
-                <pre className="hidden print:block p-4 font-mono text-xs whitespace-pre-wrap break-words">
-                  {improvementData.improvedCode}
-                </pre>
-              </CardContent>
-            </Card>
-          </div>
+          <VisualDiffViewer originalCode={code} improvedCode={improvementData.improvedCode} />
 
           <Card>
             <CardHeader>

@@ -80,6 +80,7 @@ ${request.input}
 export interface ImproveRequest {
   code: string
   analysis: AnalysisResult
+  customRules?: string[]
   demoMode?: boolean
 }
 
@@ -129,7 +130,8 @@ export default ContactForm;`,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         code: request.code,
-        analysis: request.analysis
+        analysis: request.analysis,
+        customRules: request.customRules || []
       })
     })
 
