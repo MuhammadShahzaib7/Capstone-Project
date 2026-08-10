@@ -30,8 +30,6 @@ describe("Analyze Page", () => {
   it("does not submit if required fields are missing", async () => {
     renderWithRouter(<Analyze />)
 
-    const submitButton = screen.getByRole("button", { name: /Run Analysis/i })
-
     // Trying to click without filling project name or input
     // The browser form validation prevents default, but we can verify the API wasn't called
     fireEvent.submit(screen.getByRole("button", { name: /Run Analysis/i }).closest("form")!)
