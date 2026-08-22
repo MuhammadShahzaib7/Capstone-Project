@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScoreRing } from "@/components/ui/score-ring"
 import { TrendChart } from "@/components/ui/trend-chart"
-import { Plus, FileText, BarChart3, Database, History as HistoryIcon, LineChart as ChartIcon } from "lucide-react"
+import { Plus, FileText, BarChart3, Database, History as HistoryIcon, LineChart as ChartIcon, Sparkles } from "lucide-react"
 import { toast } from "sonner"
 
 export default function Dashboard() {
@@ -28,11 +28,9 @@ export default function Dashboard() {
   }
 
   const handleClearData = () => {
-    if (window.confirm("Are you sure you want to clear all analyses?")) {
-      storage.clearAll()
-      loadData()
-      toast.success("All data cleared")
-    }
+    storage.clearAll()
+    loadData()
+    toast.success("All data cleared")
   }
 
   const latestAnalysis = analyses[0]
@@ -84,33 +82,44 @@ export default function Dashboard() {
       ) : (
         <div className="space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="col-span-1 md:col-span-2">
-              <CardHeader>
-                <CardTitle>Latest Project: {latestAnalysis.projectName}</CardTitle>
-                <CardDescription>Analyzed on {new Date(latestAnalysis.date).toLocaleDateString()}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col sm:flex-row items-center gap-8">
-                <ScoreRing score={latestAnalysis.result.overallScore} size={140} />
-                <div className="flex-1 w-full grid grid-cols-2 gap-4">
-                  {Object.entries(latestAnalysis.result.categoryScores).map(([key, value]) => (
-                    <div key={key} className="flex flex-col">
-                      <span className="text-sm text-muted-foreground capitalize">
-                        {key.replace(/([A-Z])/g, ' $1').trim()}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                          <div 
-                            className={`h-full ${value >= 90 ? 'bg-green-500' : value >= 70 ? 'bg-yellow-500' : 'bg-orange-500'}`}
-                            style={{ width: `${value}%` }}
-                          />
-                        </div>
-                        <span className="text-sm font-semibold w-8 text-right">{value}</span>
-                      </div>
+            <Link to={`/analysis/${latestAnalysis.id}`} className="col-span-1 md:col-span-2 block">
+              <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle>Latest Project: {latestAnalysis.projectName}</CardTitle>
+                      <CardDescription>Analyzed on {new Date(latestAnalysis.date).toLocaleDateString()}</CardDescription>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                    {latestAnalysis.improvement && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-500/15 text-green-600 dark:text-green-400 text-xs font-semibold border border-green-500/20">
+                        <Sparkles className="w-3.5 h-3.5" /> Improved
+                      </span>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-col sm:flex-row items-center gap-8">
+                  <ScoreRing score={latestAnalysis.result.overallScore} size={140} />
+                  <div className="flex-1 w-full grid grid-cols-2 gap-4">
+                    {Object.entries(latestAnalysis.result.categoryScores).map(([key, value]) => (
+                      <div key={key} className="flex flex-col">
+                        <span className="text-sm text-muted-foreground capitalize">
+                          {key.replace(/([A-Z])/g, ' $1').trim()}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                            <div 
+                              className={`h-full ${value >= 90 ? 'bg-green-500' : value >= 70 ? 'bg-yellow-500' : 'bg-orange-500'}`}
+                              style={{ width: `${value}%` }}
+                            />
+                          </div>
+                          <span className="text-sm font-semibold w-8 text-right">{value}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
 
             <Card>
               <CardHeader>
@@ -164,7 +173,14 @@ export default function Dashboard() {
                           {analysis.result.overallScore}
                         </div>
                         <div>
-                          <p className="font-semibold">{analysis.projectName}</p>
+                          <p className="font-semibold flex items-center gap-2">
+                            {analysis.projectName}
+                            {analysis.improvement && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400 text-[10px] font-semibold border border-green-500/20">
+                                <Sparkles className="w-3 h-3" /> Improved
+                              </span>
+                            )}
+                          </p>
                           <p className="text-sm text-muted-foreground">
                             {analysis.analysisType} • {analysis.device} • {new Date(analysis.date).toLocaleDateString()}
                           </p>

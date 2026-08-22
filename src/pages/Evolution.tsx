@@ -1,36 +1,21 @@
 import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
 import { storage } from "@/lib/storage"
 import type { SavedAnalysis } from "@/lib/storage"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ScoreRing } from "@/components/ui/score-ring"
-import { ArrowRight, TrendingUp, TrendingDown, Minus } from "lucide-react"
+import { ArrowRight, TrendingUp, TrendingDown, Minus, Sparkles, Wand2, CheckCircle2, ArrowUpRight } from "lucide-react"
 
 export default function Evolution() {
-  const [analyses, setAnalyses] = useState<SavedAnalysis[]>([])
-  
-  // For the sake of simplicity, we auto-select the oldest and newest analysis of a project if possible.
-  const [v1, setV1] = useState<SavedAnalysis | null>(null)
-  const [v2, setV2] = useState<SavedAnalysis | null>(null)
+  const [improvedAnalyses, setImprovedAnalyses] = useState<SavedAnalysis[]>([])
 
   useEffect(() => {
-    const data = storage.getAnalyses().sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    setAnalyses(data)
-    
-    // Auto-select demo data versions if available
-    if (data.length >= 2) {
-      setV1(data[0]) // oldest
-      setV2(data[data.length - 1]) // newest
-    }
+    const data = storage.getAnalyses()
+      .filter(a => a.improvement && a.improvement.improvedAnalysis)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    setImprovedAnalyses(data)
   }, [])
-
-  if (analyses.length < 2) {
-    return (
-      <div className="p-8 max-w-4xl mx-auto text-center mt-20">
-        <h2 className="text-2xl font-bold mb-4">Not enough data</h2>
-        <p className="text-muted-foreground mb-8">You need at least two saved analyses to compare their evolution.</p>
-      </div>
-    )
-  }
 
   const renderComparison = (label: string, score1: number, score2: number) => {
     const diff = score2 - score1
@@ -52,93 +37,157 @@ export default function Evolution() {
     )
   }
 
+  if (improvedAnalyses.length === 0) {
+    return (
+      <div className="p-8 max-w-4xl mx-auto text-center mt-20">
+        <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+          <Sparkles className="w-10 h-10 text-primary opacity-50" />
+        </div>
+        <h2 className="text-2xl font-bold mb-4">No evolutions yet</h2>
+        <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+          Run an analysis and then use the AI Code Improvement Lab to generate improvements. Your before &amp; after comparisons will appear here automatically.
+        </p>
+        <Link to="/analyze" className={buttonVariants()}>Run an Analysis</Link>
+      </div>
+    )
+  }
+
+  // Summary stats
+  const totalImprovements = improvedAnalyses.reduce((sum, a) => sum + (a.improvement?.changes.length || 0), 0)
+  const avgScoreJump = Math.round(
+    improvedAnalyses.reduce((sum, a) => {
+      const before = a.result.overallScore
+      const after = a.improvement!.improvedAnalysis.overallScore
+      return sum + (after - before)
+    }, 0) / improvedAnalyses.length
+  )
+
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <h1 className="text-3xl font-bold tracking-tight mb-2">UI Evolution</h1>
-      <p className="text-muted-foreground mb-8">Measure UI evolution and improvements over time.</p>
+      <p className="text-muted-foreground mb-8">Track how your projects evolved through AI improvements.</p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-        <Card className="border-dashed">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">BEFORE (Version 1)</CardTitle>
-            <select 
-              className="mt-2 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              value={v1?.id || ""}
-              onChange={(e) => setV1(analyses.find(a => a.id === e.target.value) || null)}
-            >
-              {analyses.map(a => (
-                <option key={a.id} value={a.id}>{a.projectName} ({new Date(a.date).toLocaleDateString()})</option>
-              ))}
-            </select>
-          </CardHeader>
-          <CardContent className="flex justify-center p-6">
-            {v1 && <ScoreRing score={v1.result.overallScore} size={140} />}
+      {/* Summary Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
+        <Card>
+          <CardContent className="p-6 text-center">
+            <div className="text-sm text-muted-foreground mb-1">Projects Improved</div>
+            <div className="text-4xl font-bold text-primary">{improvedAnalyses.length}</div>
           </CardContent>
         </Card>
-
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">AFTER (Version 2)</CardTitle>
-            <select 
-              className="mt-2 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              value={v2?.id || ""}
-              onChange={(e) => setV2(analyses.find(a => a.id === e.target.value) || null)}
-            >
-              {analyses.map(a => (
-                <option key={a.id} value={a.id}>{a.projectName} ({new Date(a.date).toLocaleDateString()})</option>
-              ))}
-            </select>
-          </CardHeader>
-          <CardContent className="flex justify-center p-6">
-            {v2 && <ScoreRing score={v2.result.overallScore} size={140} />}
+          <CardContent className="p-6 text-center">
+            <div className="text-sm text-muted-foreground mb-1">Total Improvements Made</div>
+            <div className="text-4xl font-bold text-green-500">{totalImprovements}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-6 text-center">
+            <div className="text-sm text-muted-foreground mb-1">Avg Score Jump</div>
+            <div className={`text-4xl font-bold ${avgScoreJump > 0 ? 'text-green-500' : avgScoreJump < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>
+              {avgScoreJump > 0 ? '+' : ''}{avgScoreJump}
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      {v1 && v2 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Score Comparison</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="flex flex-col">
-              {renderComparison("Overall UX Score", v1.result.overallScore, v2.result.overallScore)}
-              {renderComparison("UX Clarity", v1.result.categoryScores.uxClarity, v2.result.categoryScores.uxClarity)}
-              {renderComparison("Accessibility", v1.result.categoryScores.accessibility, v2.result.categoryScores.accessibility)}
-              {renderComparison("Responsive Design", v1.result.categoryScores.responsiveDesign, v2.result.categoryScores.responsiveDesign)}
-              {renderComparison("Visual Hierarchy", v1.result.categoryScores.visualHierarchy, v2.result.categoryScores.visualHierarchy)}
-              {renderComparison("Interaction Design", v1.result.categoryScores.interactionDesign, v2.result.categoryScores.interactionDesign)}
-              {renderComparison("Content Clarity", v1.result.categoryScores.contentClarity, v2.result.categoryScores.contentClarity)}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {/* Per-Project Evolution Cards */}
+      <h2 className="text-2xl font-bold tracking-tight mb-6 flex items-center gap-2">
+        <Sparkles className="w-6 h-6 text-primary" /> Project Evolutions
+      </h2>
 
-      <h2 className="text-2xl font-bold tracking-tight mt-16 mb-6">Evolution Timeline</h2>
-      <div className="space-y-6">
-        {analyses.filter(a => a.projectId === (v2?.projectId || v1?.projectId)).map((analysis, index) => (
-          <div key={analysis.id} className="flex gap-4 relative">
-            <div className="flex flex-col items-center">
-              <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">
-                v{index + 1}
-              </div>
-              {index !== analyses.length - 1 && <div className="w-0.5 h-full bg-border mt-2" />}
-            </div>
-            <Card className="flex-1 mb-6">
-              <CardContent className="p-6">
-                <div className="flex justify-between items-start mb-4">
+      <div className="space-y-8">
+        {improvedAnalyses.map(analysis => {
+          const before = analysis.result
+          const after = analysis.improvement!.improvedAnalysis
+          const changes = analysis.improvement!.changes
+          const scoreDiff = after.overallScore - before.overallScore
+          const issuesDiff = before.issues.length - after.issues.length
+
+          return (
+            <Card key={analysis.id} className="overflow-hidden">
+              {/* Project Header */}
+              <CardHeader className="bg-gradient-to-r from-card to-muted/30 border-b">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h3 className="font-bold text-lg">Version {index + 1}</h3>
-                    <p className="text-sm text-muted-foreground">{new Date(analysis.date).toLocaleDateString()} • {analysis.analysisType}</p>
+                    <CardTitle className="text-xl flex items-center gap-2">
+                      {analysis.projectName}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400 text-xs font-semibold border border-green-500/20">
+                        <Sparkles className="w-3 h-3" /> Evolved
+                      </span>
+                    </CardTitle>
+                    <CardDescription>
+                      {analysis.analysisType} • {analysis.device} • {new Date(analysis.date).toLocaleDateString()}
+                    </CardDescription>
                   </div>
-                  <div className="text-2xl font-bold">{analysis.result.overallScore}</div>
+                  <Link
+                    to={`/analysis/${analysis.id}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    View Full Report <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                  </Link>
                 </div>
-                <p className="text-muted-foreground">{analysis.result.summary}</p>
+              </CardHeader>
+
+              <CardContent className="p-0">
+                {/* Before / After Score */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 border-b">
+                  <div className="flex flex-col items-center justify-center p-6 border-b sm:border-b-0 sm:border-r">
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Before</div>
+                    <ScoreRing score={before.overallScore} size={90} strokeWidth={6} />
+                  </div>
+                  <div className="flex flex-col items-center justify-center p-6 border-b sm:border-b-0 sm:border-r">
+                    <div className="text-xs text-primary uppercase tracking-wider mb-3">After</div>
+                    <ScoreRing score={after.overallScore} size={90} strokeWidth={6} />
+                  </div>
+                  <div className="flex flex-col items-center justify-center p-6 gap-2">
+                    <div className={`text-3xl font-bold ${scoreDiff > 0 ? 'text-green-500' : scoreDiff < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>
+                      {scoreDiff > 0 ? '+' : ''}{scoreDiff}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Points Gained</div>
+                    {issuesDiff > 0 && (
+                      <div className="text-sm text-green-600 dark:text-green-400 font-medium mt-1">
+                        {issuesDiff} issue{issuesDiff !== 1 ? 's' : ''} resolved
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Category Comparison */}
+                <div className="p-0">
+                  {renderComparison("Overall UX Score", before.overallScore, after.overallScore)}
+                  {renderComparison("UX Clarity", before.categoryScores.uxClarity, after.categoryScores.uxClarity)}
+                  {renderComparison("Accessibility", before.categoryScores.accessibility, after.categoryScores.accessibility)}
+                  {renderComparison("Responsive Design", before.categoryScores.responsiveDesign, after.categoryScores.responsiveDesign)}
+                  {renderComparison("Visual Hierarchy", before.categoryScores.visualHierarchy, after.categoryScores.visualHierarchy)}
+                  {renderComparison("Interaction Design", before.categoryScores.interactionDesign, after.categoryScores.interactionDesign)}
+                  {renderComparison("Content Clarity", before.categoryScores.contentClarity, after.categoryScores.contentClarity)}
+                </div>
+
+                {/* Improvements Applied */}
+                <div className="border-t p-6">
+                  <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <Wand2 className="w-4 h-4" />
+                    {changes.length} Improvement{changes.length !== 1 ? 's' : ''} Applied
+                  </h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {changes.map((change, i) => (
+                      <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-muted/30 border">
+                        <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 shrink-0" />
+                        <div>
+                          <div className="font-medium text-sm">{change.category}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5">{change.description}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </CardContent>
             </Card>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
 }
+

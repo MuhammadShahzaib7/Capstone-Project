@@ -25,3 +25,8 @@ dist-ssr
 *.sw?
 .env
 coverage/  
+
+# Capstone submission files (not part of app source)
+CAPSTONE DOCUMENTATION/
+07_Case_Study_Template.md
+Project_Understanding.md

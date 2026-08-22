@@ -5,7 +5,7 @@ import type { SavedAnalysis } from "@/lib/storage"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { ScoreRing } from "@/components/ui/score-ring"
-import { Trash2, History as HistoryIcon, Search } from "lucide-react"
+import { Trash2, History as HistoryIcon, Search, Sparkles } from "lucide-react"
 
 export default function History() {
   const [analyses, setAnalyses] = useState<SavedAnalysis[]>([])
@@ -69,7 +69,14 @@ export default function History() {
                     <div className="flex items-center gap-6 flex-1">
                       <ScoreRing score={analysis.result.overallScore} size={60} strokeWidth={6} />
                       <div>
-                        <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">{analysis.projectName}</h3>
+                        <h3 className="text-lg font-semibold group-hover:text-primary transition-colors flex items-center gap-2">
+                          {analysis.projectName}
+                          {analysis.improvement && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400 text-[10px] font-semibold border border-green-500/20">
+                              <Sparkles className="w-3 h-3" /> Improved
+                            </span>
+                          )}
+                        </h3>
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
                           <span>{new Date(analysis.date).toLocaleString()}</span>
                           <span>{analysis.analysisType}</span>
